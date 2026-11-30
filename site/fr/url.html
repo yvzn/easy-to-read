@@ -1,0 +1,136 @@
+---
+layout: default.fr.njk
+title: Simplifier une page web
+description: Entrez l'adresse d'une page web publique et obtenez son contenu simplifié par l'IA, facile à lire pour tous.
+smallCta: no
+---
+
+<main class="app-main">
+	<div class="container">
+		<div class="chat-interface">
+			<div class="input-group" id="simplify-form">
+				<form data-msg-invalid="Cette adresse n'est pas valide. Entrez une adresse complète qui commence par https://" data-msg-unreachable="La page n'a pas pu être récupérée. Vérifiez l'adresse et que la page est publique." data-msg-rate-limit="Le service de lecture de pages web est très sollicité. Réessayez dans quelques instants." data-msg-service="Le service de lecture de pages web est indisponible. Réessayez plus tard." data-msg-timeout="La page web a mis trop de temps à répondre. Réessayez." data-msg-empty="Cette page ne contient pas de contenu texte à simplifier." data-msg-not-text="Cette adresse ne mène pas à une page de texte (par exemple une image ou un fichier)." action="{{environment.simplifiedTextUrl}}" method="post">
+					<input type="hidden" name="s" value="true" />
+					<input type="hidden" name="p" value="mistral" />
+					<label for="pageUrl" class="input-label">Adresse de la page web (URL)&puncsp;:</label>
+					<p id="pageUrl-hint" class="input-hint">Format attendu&puncsp;: https://www.exemple.fr/page. La page doit être publique.</p>
+					<p id="url-error" class="input-error" role="alert" style="display: none"></p>
+					<div class="input-wrapper">
+						<input type="hidden" name="t" value="" />
+						<input type="url" id="pageUrl" name="u" class="text-input" required="required" maxlength="2000"
+							inputmode="url" autocomplete="url" placeholder="https://www.exemple.fr/page" aria-describedby="pageUrl-hint url-error" />
+						<label for="screenReaderActive" class="sr-only">
+							<input type="checkbox" id="screenReaderActive" name="sr" value="1">
+							Veuillez cocher si vous utilisez un lecteur d'écran, afin d'éviter les répétitions indésirables.
+						</label>
+						<label for="translation">
+							<input type="checkbox" id="translation" name="l" value="fr">
+							Traduire automatiquement en français
+						</label>
+						<p class="input-hint">L'adresse saisie est envoyée au service <a href="https://r.jina.ai">r.jina.ai</a> (Jina AI) pour récupérer le texte de la page. Voir la <a href="/fr/content/confidentialite">politique de confidentialité</a>. Au-delà de 8000 caractères, le texte est tronqué.</p>
+						<button type="submit" class="simplify-btn" id="simplify-btn">
+							Simplifier&puncsp;&rarr;
+						</button>
+					</div>
+				</form>
+			</div>
+			<div aria-live="polite">
+			<div class="chat-output d-none" id="simplified-version">
+				<h3>Version simplifiée&puncsp;:</h3>
+				<label for="progress" id="progress-bar">
+					Analyse de votre texte&puncsp;:
+					<svg width="36" height="36" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+						<style>
+							.spinner_S1WN {
+								animation: spinner_MGfb .8s linear infinite;
+								animation-delay: -.8s
+							}
+
+							.spinner_Km9P {
+								animation-delay: -.65s
+							}
+
+							.spinner_JApP {
+								animation-delay: -.5s
+							}
+
+							@keyframes spinner_MGfb {
+
+								93.75%,
+								100% {
+									opacity: .2
+								}
+							}
+						</style>
+						<circle class="spinner_S1WN" cx="4" cy="12" r="3" />
+						<circle class="spinner_S1WN spinner_Km9P" cx="12" cy="12" r="3" />
+						<circle class="spinner_S1WN spinner_JApP" cx="20" cy="12" r="3" />
+					</svg>
+					<progress id="progress" value="0" max="100"></progress>
+				</label>
+				<div class="formatted-output"></div>
+			</div>
+			<div class="chat-output d-none" id="error-message">
+				<h4 tabindex="-1">❌ Il y a eu un problème.</h4>
+				<p class="error-detail" role="alert">Votre demande ne peut pas être traitée.</p>
+				<button class="btn btn-outline retry-btn" type="button">Réessayer</button>
+			</div>
+			<div class="chat-output d-none" id="user-feedback">
+				<h4>Êtes vous satisfait de la nouvelle version&puncsp;?</h4>
+				<button type="button" class="btn btn-outline feedback-btn" data-feedback-score="1">👍 Oui</button>
+				<button type="button" class="btn btn-outline feedback-btn" data-feedback-score="-1">👎 Non</button>
+			</div>
+			<div class="chat-output d-none" id="original-text">
+				<h4>Texte d'origine&puncsp;:</h4>
+				<p class="truncation-notice" role="status" style="display: none">La page était trop longue&puncsp;: seuls les 8000 premiers caractères ont été simplifiés.</p>
+				<details>
+					<div class="formatted-output"></div>
+				</details>
+				<a href="#" class="btn btn-outline edit-link">Modifier l'adresse</a>
+			</div>
+			</div>
+			<p class="form-switch"><a href="/fr/app">Simplifier un texte que vous collez</a></p>
+			<p class="disclaimer">
+				Cette application utilise l'intelligence artificielle pour créer du contenu automatisé. <br />
+				Les résultats peuvent varier et doivent être vérifiés. <br />
+				Évitez d'entrer des <a href="/fr/content/confidentialite">informations personnelles ou
+					confidentielles</a>.
+			</p>
+		</div>
+	</div>
+</main>
+
+<!--[if !IE]> -->
+<dialog id="feedback-dialog" class="feedback-dialog">
+	<form id="feedback-form" method="dialog">
+		<input type="hidden" name="i" />
+		<h3 tabindex="-1">Vos commentaires améliorent facile à lire</h3>
+		<div class="feedback-question">
+			<p>Êtes vous satisfait de la nouvelle version&puncsp;?</p>
+			<label for="feedback-score-yes">
+				<input type="radio" id="feedback-score-yes" name="s" value="1">
+				👍 Oui
+			</label>
+			<label for="feedback-score-no">
+				<input type="radio" id="feedback-score-no" name="s" value="-1">
+				👎 Non
+			</label>
+		</div>
+		<div class="feedback-question">
+			<label for="feedback-comment">Commentaires:</label>
+			<textarea id="feedback-comment" name="c" class="text-input" rows="4"
+				placeholder="Votre commentaire ici..."></textarea>
+		</div>
+		<div class="feedback-status">
+			<p>Vos commentaires n'ont pas encore été envoyés.</p>
+			<p class="d-none">❌ Il y a eu un problème lors de l'envoi de vos commentaires.</p>
+			<p class="d-none">✅ Merci pour vos commentaires !</p>
+		</div>
+		<div class="feedback-buttons">
+			<button type="button" id="feedback-close-btn" class="btn btn-outline">Fermer</button>
+			<button type="submit" id="feedback-send-btn" class="btn btn-primary">Envoyer vos commentaires&puncsp;&rarr;</button>
+			<button type="submit" id="feedback-retry-btn" class="btn btn-primary d-none">Réessayer</button>
+		</div>
+	</form>
+</dialog>
+<!-- <![endif]-->

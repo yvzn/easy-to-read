@@ -12,6 +12,8 @@
 
 	form.element.addEventListener('submit', submitTextForSimplification);
 	form.element.t.addEventListener('input', updateCharCounter);
+	const urlField = form.element.u;
+	const maxTextLength = 8000;
 	originalText.editLink.addEventListener('click', () => history.back());
 	errorMessage.retryButton.addEventListener('click', () => history.back());
 	addEventListener('popstate', showForm);
@@ -45,17 +47,100 @@
 		rawOutput: '',
 		requestId: -1,
 		complete: false,
+		truncated: false,
 		startTime: performance.now(),
 	}
 
 	function submitTextForSimplification(e) {
 		e.preventDefault();
+
+		if (!urlField) return startSimplification();
+
+		const pageUrl = parseUrl(urlField.value);
+		if (!pageUrl) return showUrlError('invalid');
+
+		hideUrlError();
+		resetErrorMessage();
+		showSimplifiedVersion();
+
+		fetchWithTimeout(`https://r.jina.ai/${pageUrl.href}`, { timeout: 30_000, headers: { 'Accept': 'text/plain' } })
+			.then(handleUrlContent, handleUrlError);
+	}
+
+	function parseUrl(value) {
+		try {
+			const parsed = new URL(value.trim());
+			return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed : undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	function urlMessage(key) {
+		return form.element.dataset[`msg${key}`] || '';
+	}
+
+	function showUrlError(key) {
+		const container = document.getElementById('url-error');
+		container.textContent = urlMessage(key === 'invalid' ? 'Invalid' : key);
+		container.style.display = 'block';
+		urlField.setAttribute('aria-invalid', 'true');
+		urlField.focus();
+	}
+
+	function hideUrlError() {
+		const container = document.getElementById('url-error');
+		container.textContent = '';
+		container.style.display = 'none';
+		urlField.removeAttribute('aria-invalid');
+	}
+
+	function resetErrorMessage() {
+		const detail = errorMessage.container.querySelector('.error-detail');
+		if (detail && !detail.dataset.default) detail.dataset.default = detail.textContent;
+		if (detail) detail.textContent = detail.dataset.default;
+	}
+
+	function setErrorDetail(key) {
+		const detail = errorMessage.container.querySelector('.error-detail');
+		if (detail && key) detail.textContent = urlMessage(key);
+	}
+
+	function handleUrlContent(response) {
+		if (!response.ok) {
+			const key = response.status === 429 ? 'RateLimit' : (response.status === 408 || response.status >= 500) ? 'Service' : 'Unreachable';
+			return handleResponseError(response.statusText || response.status, key);
+		}
+
+		const contentType = response.headers.get('Content-Type') || '';
+		if (contentType && !/^text\//i.test(contentType) && !/json|markdown/i.test(contentType)) {
+			return handleResponseError(contentType, 'NotText');
+		}
+
+		response.text().then(markdown => {
+			const content = markdown.trim();
+			if (!content) return handleResponseError('empty content', 'Empty');
+
+			form.element.t.value = content.slice(0, maxTextLength);
+			simplificationResult.truncated = content.length > maxTextLength;
+			startSimplification();
+		}, error => handleResponseError(error, 'Unreachable'));
+	}
+
+	function handleUrlError(error) {
+		handleResponseError(error, 'Timeout');
+	}
+
+	function startSimplification() {
 		simplificationResult.rawOutput = '';
 		simplificationResult.requestId = crypto.randomUUID();
 		simplificationResult.complete = false;
 		simplificationResult.startTime = performance.now();
 
-		showSimplifiedVersion();
+		if (!urlField) {
+			simplificationResult.truncated = false;
+			showSimplifiedVersion();
+		}
 
 		const resource = form.element.action;
 		const options = {
@@ -109,14 +194,20 @@
 		});
 	}
 
-	function handleResponseError(error) {
+	function handleResponseError(error, key) {
 		console.error(error);
+
+		if (urlField) {
+			resetErrorMessage();
+			setErrorDetail(key || 'Service');
+		}
 
 		errorMessage.container.style.display = 'block';
 		simplifiedVersion.container.style.display = 'none';
 		originalText.container.style.display = 'none';
 
 		history.pushState({}, undefined, '#error-message');
+		errorMessage.container.querySelector('h4').focus();
 	}
 
 	function sendMonitoringData() {
@@ -248,6 +339,8 @@
 		const userInput = form.element.t.value;
 		originalText.container.style.display = 'block';
 		originalText.element.textContent = userInput;
+		const notice = originalText.container.querySelector('.truncation-notice');
+		if (notice) notice.style.display = simplificationResult.truncated ? 'block' : 'none';
 	}
 
 	function showForm() {
