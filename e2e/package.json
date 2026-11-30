@@ -9,7 +9,7 @@
 		"test": "playwright test"
 	},
 	"devDependencies": {
-		"@playwright/test": "^1.57.0",
+		"@playwright/test": "^1.65.1",
 		"@types/node": "^24.10.1"
 	}
 }
