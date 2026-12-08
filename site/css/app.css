@@ -197,3 +197,29 @@ dialog[open] {
 		flex-wrap: wrap;
 	}
 }
+
+/* URL form ********************************************************/
+
+.input-hint {
+	font-size: smaller;
+	color: var(--color-text-muted);
+}
+
+.input-error {
+	font-weight: bold;
+	color: var(--color-text-primary);
+	border-left: 4px solid currentColor;
+	padding-left: var(--spacing-sm);
+}
+
+.input-error::before {
+	content: "❌ ";
+}
+
+.form-switch {
+	margin-top: var(--spacing-md);
+}
+
+.truncation-notice {
+	font-weight: bold;
+}
