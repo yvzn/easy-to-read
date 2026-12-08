@@ -1,8 +1,8 @@
 trigger: none
 
 schedules:
-- cron: "0 4 * * 1"
-  displayName: Weekly Monday 4am
+- cron: "0 4 1 * *"
+  displayName: 1st of month 4am
   branches:
     include:
     - main
