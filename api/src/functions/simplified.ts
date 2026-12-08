@@ -1,6 +1,5 @@
 import { app, HttpRequest, HttpResponse, HttpResponseInit, InvocationContext } from '@azure/functions';
 import OpenAI from 'openai';
-import { Mistral } from "@mistralai/mistralai";
 import { Readable } from 'node:stream';
 import fs from 'node:fs/promises';
 
@@ -247,7 +246,7 @@ class MistralModelProvider implements ModelProvider {
 	}
 
 	async getResponse(userInput: string, translationInstructions: string): Promise<ModelResponseStream> {
-		const client = createMistralClient();
+		const client = await createMistralClient();
 		const { systemPrompt, userPrompt } = await buildPrompts(userInput, translationInstructions);
 
 		return client.chat.stream({
@@ -349,7 +348,8 @@ function createOpenAIClient() {
 const mistralApiKey = process.env["MISTRAL_API_KEY"];
 const mistralModelName = 'ministral-3b-latest';
 
-function createMistralClient() {
+async function createMistralClient() {
+	const { Mistral } = await import('@mistralai/mistralai');
 	return new Mistral({ apiKey: mistralApiKey });
 }
 
