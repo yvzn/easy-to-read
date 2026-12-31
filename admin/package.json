@@ -43,7 +43,7 @@
 		"postcss": "^8.5.12",
 		"prettier": "^3.8.1",
 		"prettier-plugin-ejs": "^1.0.3",
-		"rimraf": "^6.1.4",
+		"rimraf": "^6.1.7",
 		"tailwindcss": "^4.2.1",
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.74.0"
